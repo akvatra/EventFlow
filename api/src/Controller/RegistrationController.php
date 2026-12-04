@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Registration;
+use App\Entity\User;
+use App\Repository\RegistrationRepository;
+use App\Service\RegistrationManager;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+
+#[Route('/api')]
+final class RegistrationController extends AbstractController
+{
+    #[Route('/events/{id}/registrations', name: 'event_register', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function register(int $id, #[CurrentUser] ?User $user, RegistrationManager $manager): JsonResponse
+    {
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $registration = $manager->register($id, $user);
+
+        return $this->json($this->format($registration), Response::HTTP_CREATED);
+    }
+
+    #[Route('/me/registrations', name: 'my_registrations', methods: ['GET'])]
+    public function list(#[CurrentUser] ?User $user, RegistrationRepository $registrations): JsonResponse
+    {
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $this->json(array_map(
+            fn (Registration $registration): array => $this->format($registration),
+            $registrations->findActiveForUser($user),
+        ));
+    }
+
+    #[Route('/registrations/{id}', name: 'registration_cancel', methods: ['DELETE'], requirements: ['id' => '\d+'])]
+    public function cancel(int $id, #[CurrentUser] ?User $user, RegistrationManager $manager): Response
+    {
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $manager->cancel($id, $user);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    private function format(Registration $registration): array
+    {
+        $event = $registration->getEvent();
+
+        return [
+            'id' => $registration->getId(),
+            'eventId' => $event->getId(),
+            'eventTitle' => $event->getTitle(),
+            'status' => $registration->getStatus(),
+            'createdAt' => $registration->getCreatedAt()->format(DATE_ATOM),
+        ];
+    }
+}

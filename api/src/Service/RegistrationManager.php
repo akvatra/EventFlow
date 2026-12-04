@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Service;
+
+use App\Entity\Event;
+use App\Entity\Registration;
+use App\Entity\User;
+use App\Repository\RegistrationRepository;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+final class RegistrationManager
+{
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        private readonly RegistrationRepository $registrations,
+    ) {
+    }
+
+    public function register(int $eventId, User $user): Registration
+    {
+        try {
+            return $this->entityManager->wrapInTransaction(function () use ($eventId, $user): Registration {
+                $event = $this->entityManager->find(Event::class, $eventId, LockMode::PESSIMISTIC_WRITE);
+                if (!$event instanceof Event) {
+                    throw new NotFoundHttpException('Événement introuvable.');
+                }
+
+                $startsAt = $event->getStartsAt();
+                if (null === $startsAt || $startsAt <= new \DateTimeImmutable()) {
+                    throw new ConflictHttpException('Cet événement a déjà commencé.');
+                }
+
+                $existing = $this->registrations->findOneBy(['user' => $user, 'event' => $event]);
+                if ($existing instanceof Registration) {
+                    if (Registration::STATUS_CANCELLED !== $existing->getStatus() && Registration::STATUS_EXPIRED !== $existing->getStatus()) {
+                        throw new ConflictHttpException('Vous êtes déjà inscrit à cet événement.');
+                    }
+
+                    if ($this->registrations->countActiveForEvent($event) >= $event->getCapacity()) {
+                        throw new ConflictHttpException('Cet événement est complet.');
+                    }
+
+                    $existing->setStatus(Registration::STATUS_CONFIRMED);
+                    $event->addRegistration($existing);
+
+                    return $existing;
+                }
+
+                if ($this->registrations->countActiveForEvent($event) >= $event->getCapacity()) {
+                    throw new ConflictHttpException('Cet événement est complet.');
+                }
+
+                $registration = new Registration($user, $event);
+                $event->addRegistration($registration);
+                $this->entityManager->persist($registration);
+
+                return $registration;
+            });
+        } catch (UniqueConstraintViolationException $exception) {
+            throw new ConflictHttpException('Vous êtes déjà inscrit à cet événement.', $exception);
+        }
+    }
+
+    public function cancel(int $registrationId, User $user): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($registrationId, $user): void {
+            $registration = $this->entityManager->find(Registration::class, $registrationId);
+            if (!$registration instanceof Registration || $registration->getUser()->getId() !== $user->getId()) {
+                throw new NotFoundHttpException('Inscription introuvable.');
+            }
+
+            $this->entityManager->find(Event::class, $registration->getEvent()->getId(), LockMode::PESSIMISTIC_WRITE);
+            $registration = $this->entityManager->find(Registration::class, $registrationId, LockMode::PESSIMISTIC_WRITE);
+            if (!$registration instanceof Registration || $registration->getUser()->getId() !== $user->getId()) {
+                throw new NotFoundHttpException('Inscription introuvable.');
+            }
+
+            if (Registration::STATUS_CANCELLED === $registration->getStatus() || Registration::STATUS_EXPIRED === $registration->getStatus()) {
+                return;
+            }
+
+            $registration->setStatus(Registration::STATUS_CANCELLED);
+        });
+    }
+}
