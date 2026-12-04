@@ -1,0 +1,7 @@
+/vendor
+/var
+/tests
+/.env.local
+/.env.*.local
+/.php-cs-fixer.cache
+/config/jwt/*.pem

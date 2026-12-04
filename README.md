@@ -192,3 +192,49 @@ La CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) lance trois jobs à
 | La page Angular ne se recharge pas | La détection de changements par polling peut prendre 2 s. Sinon, `docker compose restart front` |
 | Les mails n'arrivent pas | `docker compose logs worker` et http://localhost:15672 (file `messages`) |
 | Postgres redémarre en boucle (Mac) | Branche `sqlite`, voir plus haut |
+
+---
+
+## Déploiement de production (ticket 4D)
+
+Les images de production sont séparées des images de développement :
+`api/Dockerfile.prod` installe les dépendances Composer sans `require-dev`, et
+`front/Dockerfile.prod` compile Angular puis sert les fichiers statiques avec Caddy.
+Le Caddy du front relaie aussi `/api/*` vers l'API sur le réseau Docker.
+
+1. Copiez `.env.prod.example` vers `.env.prod` et remplacez **tous** les secrets
+   et URL d'exemple. Utilisez des mots de passe URL-safe pour PostgreSQL et RabbitMQ,
+   ou encodez-les dans `DATABASE_URL` et `MESSENGER_TRANSPORT_DSN`.
+2. Configurez un fournisseur SMTP réel dans `MAILER_DSN`. Ne mettez jamais les
+   secrets dans le dépôt ou dans une image.
+3. La première commande valide la configuration sans démarrer de service :
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yaml config
+   ```
+
+4. Pour construire localement et lancer la stack :
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yaml up -d --build --wait
+   ```
+
+   L'API applique les migrations et crée sa paire de clés JWT dans un volume
+   Docker persistant ; aucun compte de démonstration n'est créé en production.
+   Sauvegardez le volume `jwt_prod_keys` avec la base : les tokens dépendent de
+   sa clé privée.
+5. Pour déployer depuis GHCR, publiez les paquets `eventflow-api` et
+   `eventflow-front` (le workflow CI les construit après le smoke test sur `main`
+   et les tags `v*`). Rendez-les publics ou connectez le serveur à `ghcr.io`
+   avec un jeton `read:packages`, puis lancez :
+
+   ```bash
+   docker compose --env-file .env.prod -f compose.prod.yaml pull
+   docker compose --env-file .env.prod -f compose.prod.yaml up -d --wait
+   ```
+
+Le front est exposé en HTTP sur `FRONT_PORT` (8080 par défaut) : placez-le derrière
+un proxy HTTPS ou un load balancer TLS avant de l'exposer sur Internet. Stripe
+reste en mode test dans cette application ; configurez uniquement des clés
+`sk_test_...` et `whsec_...`. Le profil Stripe de développement n'est pas inclus
+dans la stack de production : configurez l'URL publique du webhook dans Stripe.

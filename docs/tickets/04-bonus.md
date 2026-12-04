@@ -27,7 +27,7 @@ Chaque bonus doit respecter la même [définition de « terminé »](README.md) 
 
 ## D. Déploiement
 
-- [ ] Images de **production** : API (dépendances sans dev, cache préchauffé, mode worker FrankenPHP éventuel) et front (build statique servi par Caddy ou nginx).
-- [ ] Un `compose.prod.yaml` (ou équivalent) lance la version de production. Les secrets passent par des variables d'environnement, jamais par l'image.
-- [ ] La CI construit et publie les images (GitHub Container Registry).
+- [x] Images de **production** : API (dépendances sans dev, cache préchauffé, mode worker FrankenPHP éventuel) et front (build statique servi par Caddy ou nginx).
+- [x] Un `compose.prod.yaml` (ou équivalent) lance la version de production. Les secrets passent par des variables d'environnement, jamais par l'image.
+- [x] La CI construit et publie les images (GitHub Container Registry).
 - [ ] Bonus : déploiement réel sur une VM ou un PaaS, avec webhook Stripe pointant sur l'URL publique.

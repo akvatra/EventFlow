@@ -1,0 +1,121 @@
+name: eventflow-prod
+
+x-api-environment: &api-environment
+  APP_ENV: prod
+  APP_DEBUG: "0"
+  APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env.prod}
+  DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env.prod}
+  MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:?Set MESSENGER_TRANSPORT_DSN in .env.prod}
+  MAILER_DSN: ${MAILER_DSN:?Set MAILER_DSN in .env.prod}
+  DEFAULT_URI: ${DEFAULT_URI:?Set DEFAULT_URI in .env.prod}
+  FRONT_URL: ${FRONT_URL:?Set FRONT_URL in .env.prod}
+  CORS_ALLOW_ORIGIN: ${CORS_ALLOW_ORIGIN:-^https?://localhost$}
+  STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+  STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  JWT_SECRET_KEY: /run/jwt/private.pem
+  JWT_PUBLIC_KEY: /run/jwt/public.pem
+  JWT_PASSPHRASE: ${JWT_PASSPHRASE:?Set JWT_PASSPHRASE in .env.prod}
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.prod}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+    volumes:
+      - database_prod_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB}", "-U", "${POSTGRES_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    volumes:
+      - rabbitmq_prod_data:/var/lib/rabbitmq
+    expose:
+      - "5672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  api:
+    image: ghcr.io/akvatra/eventflow-api:${IMAGE_TAG:-latest}
+    build:
+      context: ./api
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    environment: *api-environment
+    volumes:
+      - jwt_prod_keys:/run/jwt
+    expose:
+      - "8000"
+    depends_on:
+      database:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/health') ? 0 : 1);"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  worker:
+    image: ghcr.io/akvatra/eventflow-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *api-environment
+      SKIP_SETUP: "1"
+    volumes:
+      - jwt_prod_keys:/run/jwt:ro
+    command: ["php", "bin/console", "messenger:consume", "async", "-vv", "--time-limit=3600"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q messenger:consume /proc/1/cmdline"]
+      interval: 10s
+
+  registrations-expirer:
+    image: ghcr.io/akvatra/eventflow-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      <<: *api-environment
+      SKIP_SETUP: "1"
+    volumes:
+      - jwt_prod_keys:/run/jwt:ro
+    command: ["sh", "-c", "while true; do php bin/console app:registrations:expire-pending; sleep 60; done"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q app:registrations:expire-pending /proc/1/cmdline"]
+      interval: 10s
+
+  front:
+    image: ghcr.io/akvatra/eventflow-front:${IMAGE_TAG:-latest}
+    build:
+      context: ./front
+      dockerfile: Dockerfile.prod
+    restart: unless-stopped
+    ports:
+      - "${FRONT_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  database_prod_data:
+  rabbitmq_prod_data:
+  jwt_prod_keys:
