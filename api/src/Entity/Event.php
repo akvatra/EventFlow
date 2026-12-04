@@ -63,6 +63,11 @@ class Event
     #[Assert\Positive]
     private int $capacity = 50;
 
+    /** Prix en centimes ; zéro signifie que l'événement est gratuit. */
+    #[ORM\Column]
+    #[Assert\PositiveOrZero]
+    private int $price = 0;
+
     public function __construct()
     {
         $this->registrations = new ArrayCollection();
@@ -129,6 +134,18 @@ class Event
     public function setCapacity(int $capacity): static
     {
         $this->capacity = $capacity;
+
+        return $this;
+    }
+
+    public function getPrice(): int
+    {
+        return $this->price;
+    }
+
+    public function setPrice(int $price): static
+    {
+        $this->price = $price;
 
         return $this;
     }

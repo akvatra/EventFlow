@@ -89,6 +89,23 @@ services:
       api:
         condition: service_healthy
 
+  # Libère périodiquement les réservations de paiement abandonnées.
+  registrations-expirer:
+    build: ./api
+    image: eventflow-api
+    volumes: *api-volumes
+    environment:
+      <<: *api-env
+      SKIP_SETUP: "1"
+    command: ["sh", "-c", "while true; do php bin/console app:registrations:expire-pending; sleep 60; done"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q app:registrations:expire-pending /proc/1/cmdline"]
+      interval: 10s
+    depends_on:
+      api:
+        condition: service_healthy
+
   front:
     image: node:24-alpine
     working_dir: /app

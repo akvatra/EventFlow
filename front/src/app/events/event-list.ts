@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EventItem, EventService, RegistrationItem } from './event.service';
 
 @Component({
@@ -8,6 +9,10 @@ import { EventItem, EventService, RegistrationItem } from './event.service';
   imports: [DatePipe],
   template: `
     <h1>Événements à venir</h1>
+
+    @if (notice()) {
+      <p role="status">{{ notice() }}</p>
+    }
 
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
@@ -26,14 +31,18 @@ import { EventItem, EventService, RegistrationItem } from './event.service';
               }
             </p>
             @if (registrationFor(event.id); as registration) {
-              <p>Inscrit</p>
-              <button
-                type="button"
-                [disabled]="busyEventId() === event.id"
-                (click)="cancel(registration)"
-              >
-                Annuler
-              </button>
+              @if (registration.status === 'paid') {
+                <p>Payé · Inscrit</p>
+              } @else {
+                <p>{{ registration.status === 'pending' ? 'Paiement en attente' : 'Inscrit' }}</p>
+                <button
+                  type="button"
+                  [disabled]="busyEventId() === event.id"
+                  (click)="cancel(registration)"
+                >
+                  Annuler
+                </button>
+              }
             } @else if (event.remainingPlaces === 0) {
               <p>Complet</p>
             } @else {
@@ -57,11 +66,33 @@ export class EventList {
   protected readonly events = signal<EventItem[] | null>(null);
   protected readonly registrations = signal<RegistrationItem[]>([]);
   protected readonly error = signal<string | null>(null);
+  protected readonly notice = signal<string | null>(null);
   protected readonly busyEventId = signal<number | null>(null);
   private readonly eventService = inject(EventService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   constructor() {
     this.reload();
+    this.route.queryParamMap.subscribe((params) => {
+      const checkout = params.get('checkout');
+      if ('success' === checkout) {
+        this.notice.set('Paiement transmis. La confirmation est effectuée par Stripe.');
+      } else if ('cancelled' === checkout) {
+        this.notice.set(
+          'Paiement annulé. La réservation reste en attente : annulez-la pour libérer la place.',
+        );
+      } else {
+        return;
+      }
+
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { checkout: null, session_id: null, registrationId: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    });
   }
 
   protected registrationFor(eventId: number): RegistrationItem | undefined {
@@ -73,7 +104,12 @@ export class EventList {
     this.error.set(null);
     this.eventService.register(event.id).subscribe({
       next: (registration) => {
+        if (registration.checkoutUrl) {
+          window.location.assign(registration.checkoutUrl);
+          return;
+        }
         this.registrations.update((items) => [...items, registration]);
+        this.notice.set('Inscription confirmée.');
         this.reload();
       },
       error: (error: HttpErrorResponse) => this.showError(error),
@@ -85,7 +121,10 @@ export class EventList {
     this.busyEventId.set(registration.eventId);
     this.error.set(null);
     this.eventService.cancel(registration.id).subscribe({
-      next: () => this.reload(),
+      next: () => {
+        this.notice.set('Réservation annulée et place libérée.');
+        this.reload();
+      },
       error: (error: HttpErrorResponse) => this.showError(error),
       complete: () => this.busyEventId.set(null),
     });

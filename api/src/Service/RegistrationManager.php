@@ -44,7 +44,10 @@ final class RegistrationManager
                         throw new ConflictHttpException('Cet événement est complet.');
                     }
 
-                    $existing->setStatus(Registration::STATUS_CONFIRMED);
+                    $existing
+                        ->setStatus(0 === $event->getPrice() ? Registration::STATUS_CONFIRMED : Registration::STATUS_PENDING)
+                        ->setCreatedAt(new \DateTimeImmutable())
+                        ->setCheckoutSessionId(null);
                     $event->addRegistration($existing);
 
                     return $existing;
@@ -55,6 +58,9 @@ final class RegistrationManager
                 }
 
                 $registration = new Registration($user, $event);
+                if ($event->getPrice() > 0) {
+                    $registration->setStatus(Registration::STATUS_PENDING);
+                }
                 $event->addRegistration($registration);
                 $this->entityManager->persist($registration);
 
@@ -83,7 +89,22 @@ final class RegistrationManager
                 return;
             }
 
+            if (Registration::STATUS_PAID === $registration->getStatus()) {
+                throw new ConflictHttpException('Une inscription payée ne peut pas être annulée ici.');
+            }
+
             $registration->setStatus(Registration::STATUS_CANCELLED);
         });
+    }
+
+    public function attachCheckoutSession(int $registrationId, string $checkoutSessionId): void
+    {
+        $registration = $this->entityManager->find(Registration::class, $registrationId);
+        if (!$registration instanceof Registration || Registration::STATUS_PENDING !== $registration->getStatus()) {
+            throw new ConflictHttpException('La réservation n’est plus en attente de paiement.');
+        }
+
+        $registration->setCheckoutSessionId($checkoutSessionId);
+        $this->entityManager->flush();
     }
 }

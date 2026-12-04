@@ -5,10 +5,12 @@ namespace App\Controller;
 use App\Entity\Registration;
 use App\Entity\User;
 use App\Repository\RegistrationRepository;
+use App\Service\PaymentGateway;
 use App\Service\RegistrationManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
@@ -16,15 +18,30 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 final class RegistrationController extends AbstractController
 {
     #[Route('/events/{id}/registrations', name: 'event_register', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function register(int $id, #[CurrentUser] ?User $user, RegistrationManager $manager): JsonResponse
-    {
+    public function register(
+        int $id,
+        #[CurrentUser] ?User $user,
+        RegistrationManager $manager,
+        PaymentGateway $checkout,
+    ): JsonResponse {
         if (!$user instanceof User) {
             throw $this->createAccessDeniedException();
         }
 
         $registration = $manager->register($id, $user);
+        $checkoutUrl = null;
+        if (Registration::STATUS_PENDING === $registration->getStatus()) {
+            try {
+                $session = $checkout->createCheckoutSession($registration);
+                $manager->attachCheckoutSession($registration->getId(), $session['id']);
+                $checkoutUrl = $session['url'];
+            } catch (ServiceUnavailableHttpException $exception) {
+                $manager->cancel($registration->getId(), $user);
+                throw $exception;
+            }
+        }
 
-        return $this->json($this->format($registration), Response::HTTP_CREATED);
+        return $this->json($this->format($registration) + ['checkoutUrl' => $checkoutUrl], Response::HTTP_CREATED);
     }
 
     #[Route('/me/registrations', name: 'my_registrations', methods: ['GET'])]

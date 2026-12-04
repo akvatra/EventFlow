@@ -66,6 +66,7 @@ flowchart LR
     A --> DB[(database<br/>PostgreSQL)]
     A -->|dépose des messages| Q[[rabbitmq]]
     Q --> W[worker<br/>messenger:consume]
+    A --> E[registrations-expirer<br/>nettoyage chaque minute]
     W -->|SMTP| M[mailpit]
     W --> DB
     S[Stripe] -.->|webhook, via stripe CLI<br/>profil "stripe"| A
@@ -74,6 +75,7 @@ flowchart LR
 - **front** : en dev, le serveur Angular relaie `/api/*` vers l'API ([proxy.conf.js](front/proxy.conf.js)), donc pas de souci de CORS.
 - **api** : FrankenPHP = serveur web + PHP dans un seul conteneur. Le code est monté depuis `./api`, et les modifications sont prises en compte sans redémarrage.
 - **worker** : même image que l'API. Il traite les messages asynchrones (mails, futurs billets PDF...) et redémarre automatiquement s'il plante.
+- **registrations-expirer** : libère chaque minute les places des paiements abandonnés depuis plus de 30 minutes. Stripe expire aussi la session Checkout après ce délai.
 - **Authentification** : `POST /api/login` renvoie un JWT. Le front le stocke et l'[intercepteur](front/src/app/core/auth.interceptor.ts) l'ajoute à chaque appel `/api`. En cas de 401, retour à la page de connexion.
 
 ### Où est quoi
@@ -141,6 +143,7 @@ docker compose exec front npm run lint               # lint front
 docker compose exec front npm install <paquet>       # ajouter une dépendance front
 
 docker compose exec api php bin/console app:mail:test moi@test.fr   # mail via RabbitMQ -> Mailpit
+docker compose exec api php bin/console app:registrations:expire-pending # libère les paiements abandonnés
 docker compose exec api php bin/console messenger:failed:show       # messages en échec
 docker compose exec api tail -f var/log/dev.log                     # logs Symfony
 

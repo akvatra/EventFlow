@@ -22,6 +22,10 @@ export interface RegistrationItem {
   createdAt: string;
 }
 
+export interface RegistrationResponse extends RegistrationItem {
+  checkoutUrl: string | null;
+}
+
 /** Collection au format JSON-LD / Hydra renvoyée par API Platform. */
 interface HydraCollection<T> {
   member: T[];
@@ -42,8 +46,8 @@ export class EventService {
     return this.http.get<RegistrationItem[]>('/api/me/registrations');
   }
 
-  register(eventId: number): Observable<RegistrationItem> {
-    return this.http.post<RegistrationItem>(`/api/events/${eventId}/registrations`, {});
+  register(eventId: number): Observable<RegistrationResponse> {
+    return this.http.post<RegistrationResponse>(`/api/events/${eventId}/registrations`, {});
   }
 
   cancel(registrationId: number): Observable<void> {

@@ -44,4 +44,18 @@ class RegistrationRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    public function expirePendingBefore(\DateTimeImmutable $cutoff): int
+    {
+        return $this->createQueryBuilder('registration')
+            ->update()
+            ->set('registration.status', ':expired')
+            ->andWhere('registration.status = :pending')
+            ->andWhere('registration.createdAt <= :cutoff')
+            ->setParameter('expired', Registration::STATUS_EXPIRED)
+            ->setParameter('pending', Registration::STATUS_PENDING)
+            ->setParameter('cutoff', $cutoff)
+            ->getQuery()
+            ->execute();
+    }
 }

@@ -7,6 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: RegistrationRepository::class)]
 #[ORM\Table(name: 'registration')]
+#[ORM\Index(name: 'idx_registration_event_status', columns: ['event_id', 'status'])]
 #[ORM\UniqueConstraint(name: 'uniq_registration_user_event', columns: ['user_id', 'event_id'])]
 class Registration
 {
@@ -34,6 +35,9 @@ class Registration
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $checkoutSessionId = null;
 
     public function __construct(User $user, Event $event)
     {
@@ -72,5 +76,24 @@ class Registration
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function setCreatedAt(\DateTimeImmutable $createdAt): static
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
+    }
+
+    public function getCheckoutSessionId(): ?string
+    {
+        return $this->checkoutSessionId;
+    }
+
+    public function setCheckoutSessionId(?string $checkoutSessionId): static
+    {
+        $this->checkoutSessionId = $checkoutSessionId;
+
+        return $this;
     }
 }
