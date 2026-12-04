@@ -8,6 +8,7 @@ use App\Entity\StripeEventReceipt;
 use App\Entity\User;
 use App\Repository\RegistrationRepository;
 use App\Service\PaymentGateway;
+use Doctrine\ORM\EntityManagerInterface;
 
 final class StripeWebhookTest extends ApiTestCase
 {
@@ -47,10 +48,14 @@ final class StripeWebhookTest extends ApiTestCase
         $this->assertResponseIsSuccessful();
         $this->em->refresh($registration);
         self::assertSame(Registration::STATUS_PAID, $registration->getStatus());
+        $ticketToken = $registration->getTicketToken();
+        self::assertNotNull($ticketToken);
 
         $client->request('POST', '/api/webhooks/stripe', ['headers' => $headers, 'body' => $payload]);
         $this->assertResponseIsSuccessful();
-        self::assertSame(1, $this->em->getRepository(StripeEventReceipt::class)->count(['id' => 'evt_test_checkout']));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertSame(1, $entityManager->getRepository(StripeEventReceipt::class)->count(['id' => 'evt_test_checkout']));
+        self::assertSame($ticketToken, $entityManager->getRepository(Registration::class)->find($registration->getId())?->getTicketToken());
     }
 
     public function testUnavailableStripeReleasesPendingRegistration(): void

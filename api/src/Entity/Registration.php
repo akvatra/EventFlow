@@ -39,6 +39,9 @@ class Registration
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $checkoutSessionId = null;
 
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $ticketToken = null;
+
     public function __construct(User $user, Event $event)
     {
         $this->user = $user;
@@ -93,6 +96,18 @@ class Registration
     public function setCheckoutSessionId(?string $checkoutSessionId): static
     {
         $this->checkoutSessionId = $checkoutSessionId;
+
+        return $this;
+    }
+
+    public function getTicketToken(): ?string
+    {
+        return $this->ticketToken;
+    }
+
+    public function setTicketToken(?string $ticketToken): static
+    {
+        $this->ticketToken = $ticketToken;
 
         return $this;
     }

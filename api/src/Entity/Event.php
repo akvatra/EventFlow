@@ -17,8 +17,8 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Seule entité métier du starter.
- * Inscriptions, paiements, billets : tout le reste est à construire (voir docs/tickets).
+ * Entité des événements, liée aux inscriptions, aux paiements et aux billets
+ * traités par les services métier correspondants.
  */
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ApiResource(

@@ -11,12 +11,15 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
+use Symfony\Component\Messenger\Exception\TransportException;
 
 final class RegistrationManager
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RegistrationRepository $registrations,
+        private readonly TicketIssuer $ticketIssuer,
     ) {
     }
 
@@ -47,8 +50,13 @@ final class RegistrationManager
                     $existing
                         ->setStatus(0 === $event->getPrice() ? Registration::STATUS_CONFIRMED : Registration::STATUS_PENDING)
                         ->setCreatedAt(new \DateTimeImmutable())
-                        ->setCheckoutSessionId(null);
+                        ->setCheckoutSessionId(null)
+                        ->setTicketToken(null);
                     $event->addRegistration($existing);
+
+                    if (Registration::STATUS_CONFIRMED === $existing->getStatus()) {
+                        $this->ticketIssuer->issue($existing);
+                    }
 
                     return $existing;
                 }
@@ -63,11 +71,18 @@ final class RegistrationManager
                 }
                 $event->addRegistration($registration);
                 $this->entityManager->persist($registration);
+                $this->entityManager->flush();
+
+                if (Registration::STATUS_CONFIRMED === $registration->getStatus()) {
+                    $this->ticketIssuer->issue($registration);
+                }
 
                 return $registration;
             });
         } catch (UniqueConstraintViolationException $exception) {
             throw new ConflictHttpException('Vous êtes déjà inscrit à cet événement.', $exception);
+        } catch (TransportException $exception) {
+            throw new ServiceUnavailableHttpException(null, 'La file de billets est indisponible. Réessayez votre inscription.', $exception);
         }
     }
 

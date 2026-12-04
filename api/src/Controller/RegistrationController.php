@@ -7,9 +7,12 @@ use App\Entity\User;
 use App\Repository\RegistrationRepository;
 use App\Service\PaymentGateway;
 use App\Service\RegistrationManager;
+use App\Service\TicketPdfGenerator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -67,6 +70,35 @@ final class RegistrationController extends AbstractController
         $manager->cancel($id, $user);
 
         return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    #[Route('/registrations/{id}/ticket', name: 'registration_ticket', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function ticket(
+        int $id,
+        #[CurrentUser] ?User $user,
+        RegistrationRepository $registrations,
+        TicketPdfGenerator $pdfGenerator,
+    ): Response {
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        $registration = $registrations->find($id);
+        if (!$registration instanceof Registration || $registration->getUser()->getId() !== $user->getId()) {
+            throw $this->createAccessDeniedException();
+        }
+        if (null === $registration->getTicketToken()
+            || !\in_array($registration->getStatus(), [Registration::STATUS_CONFIRMED, Registration::STATUS_PAID], true)) {
+            throw $this->createNotFoundException('Billet introuvable.');
+        }
+
+        return new Response($pdfGenerator->generate($registration), Response::HTTP_OK, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => HeaderUtils::makeDisposition(
+                ResponseHeaderBag::DISPOSITION_ATTACHMENT,
+                'billet-eventflow.pdf',
+            ),
+        ]);
     }
 
     private function format(Registration $registration): array

@@ -18,6 +18,7 @@ final class StripeWebhookHandler
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RegistrationRepository $registrations,
+        private readonly TicketIssuer $ticketIssuer,
         #[Autowire('%env(STRIPE_WEBHOOK_SECRET)%')]
         private readonly string $webhookSecret,
     ) {
@@ -67,6 +68,7 @@ final class StripeWebhookHandler
 
                 if ('checkout.session.completed' === $event->type && 'paid' === ($session->payment_status ?? null)) {
                     $registration->setStatus(Registration::STATUS_PAID);
+                    $this->ticketIssuer->issue($registration);
                 } elseif ('checkout.session.expired' === $event->type) {
                     $registration->setStatus(Registration::STATUS_EXPIRED);
                 }

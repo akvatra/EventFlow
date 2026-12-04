@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: DejaVu Sans, sans-serif; color: #172033; }
+        h1 { color: #2457a7; }
+        .ticket { border: 2px solid #2457a7; border-radius: 12px; padding: 28px; }
+        .qr { margin-top: 24px; text-align: center; }
+        .qr img { width: 190px; height: 190px; }
+        .token { color: #596579; font-size: 10px; overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+<main class="ticket">
+    <h1>{{ event.title }}</h1>
+    <p><strong>Date :</strong> {{ event.startsAt|date('d/m/Y à H:i', 'Europe/Paris') }}</p>
+    <p><strong>Lieu :</strong> {{ event.location }}</p>
+    <p><strong>Participant :</strong> {{ email }}</p>
+    <div class="qr">
+        <img src="{{ qrCode }}" alt="QR code du billet">
+        <p class="token">{{ token }}</p>
+    </div>
+</main>
+</body>
+</html>

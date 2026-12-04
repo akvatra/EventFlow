@@ -33,6 +33,22 @@ import { EventItem, EventService, RegistrationItem } from './event.service';
             @if (registrationFor(event.id); as registration) {
               @if (registration.status === 'paid') {
                 <p>Payé · Inscrit</p>
+                <button
+                  type="button"
+                  [disabled]="busyEventId() === event.id"
+                  (click)="downloadTicket(registration)"
+                >
+                  Télécharger le billet
+                </button>
+              } @else if (registration.status === 'confirmed') {
+                <p>Inscrit</p>
+                <button
+                  type="button"
+                  [disabled]="busyEventId() === event.id"
+                  (click)="downloadTicket(registration)"
+                >
+                  Télécharger le billet
+                </button>
               } @else {
                 <p>{{ registration.status === 'pending' ? 'Paiement en attente' : 'Inscrit' }}</p>
                 <button
@@ -124,6 +140,25 @@ export class EventList {
       next: () => {
         this.notice.set('Réservation annulée et place libérée.');
         this.reload();
+      },
+      error: (error: HttpErrorResponse) => this.showError(error),
+      complete: () => this.busyEventId.set(null),
+    });
+  }
+
+  protected downloadTicket(registration: RegistrationItem): void {
+    this.busyEventId.set(registration.eventId);
+    this.error.set(null);
+    this.eventService.downloadTicket(registration.id).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'billet-eventflow.pdf';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 0);
       },
       error: (error: HttpErrorResponse) => this.showError(error),
       complete: () => this.busyEventId.set(null),

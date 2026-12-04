@@ -74,7 +74,7 @@ flowchart LR
 
 - **front** : en dev, le serveur Angular relaie `/api/*` vers l'API ([proxy.conf.js](front/proxy.conf.js)), donc pas de souci de CORS.
 - **api** : FrankenPHP = serveur web + PHP dans un seul conteneur. Le code est monté depuis `./api`, et les modifications sont prises en compte sans redémarrage.
-- **worker** : même image que l'API. Il traite les messages asynchrones (mails, futurs billets PDF...) et redémarre automatiquement s'il plante.
+- **worker** : même image que l'API. Il traite les messages asynchrones (mails, génération des billets PDF...) et redémarre automatiquement s'il plante.
 - **registrations-expirer** : libère chaque minute les places des paiements abandonnés depuis plus de 30 minutes. Stripe expire aussi la session Checkout après ce délai.
 - **Authentification** : `POST /api/login` renvoie un JWT. Le front le stocke et l'[intercepteur](front/src/app/core/auth.interceptor.ts) l'ajoute à chaque appel `/api`. En cas de 401, retour à la page de connexion.
 
