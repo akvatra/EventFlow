@@ -10,3 +10,8 @@ export const authGuard: CanActivateFn = (_route, state) => {
   }
   return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
+
+export const scannerGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isScanner() ? true : inject(Router).createUrlTree(['/events']);
+};

@@ -11,15 +11,44 @@ use App\Service\TicketPdfGenerator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api')]
 final class RegistrationController extends AbstractController
 {
+    #[Route('/tickets/scan', name: 'ticket_scan', methods: ['POST'])]
+    #[IsGranted('ROLE_SCANNER')]
+    public function scanTicket(Request $request, RegistrationRepository $registrations): JsonResponse
+    {
+        $token = $request->toArray()['token'] ?? null;
+        if (!\is_string($token) || 1 !== preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            return $this->json(['status' => 'unknown', 'scannedAt' => null]);
+        }
+
+        $scannedAt = new \DateTimeImmutable();
+        if (1 === $registrations->markTicketScanned($token, $scannedAt)) {
+            return $this->json(['status' => 'valid', 'scannedAt' => $scannedAt->format(DATE_ATOM)]);
+        }
+
+        $registration = $registrations->findFreshByTicketToken($token);
+        if (!$registration instanceof Registration
+            || !\in_array($registration->getStatus(), [Registration::STATUS_CONFIRMED, Registration::STATUS_PAID], true)) {
+            return $this->json(['status' => 'unknown', 'scannedAt' => null]);
+        }
+
+        $firstScannedAt = $registration->getScannedAt();
+
+        return null === $firstScannedAt
+            ? $this->json(['status' => 'unknown', 'scannedAt' => null])
+            : $this->json(['status' => 'already_used', 'scannedAt' => $firstScannedAt->format(DATE_ATOM)]);
+    }
+
     #[Route('/events/{id}/registrations', name: 'event_register', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function register(
         int $id,

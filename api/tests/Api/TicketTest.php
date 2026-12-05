@@ -62,6 +62,53 @@ final class TicketTest extends ApiTestCase
         self::assertStringStartsWith('%PDF-', $response->getContent(false));
     }
 
+    public function testScannerCanValidateATicketOnlyOnce(): void
+    {
+        $user = $this->createUser('alice@eventflow.test');
+        $this->createUser('scanner@eventflow.test', roles: ['ROLE_SCANNER']);
+        $this->createUser('admin@eventflow.test', roles: ['ROLE_ADMIN']);
+        $event = (new Event())
+            ->setTitle('Concert')
+            ->setLocation('Amphi A')
+            ->setCapacity(10)
+            ->setStartsAt(new \DateTimeImmutable('+1 week'));
+        $registration = (new Registration($user, $event))
+            ->setTicketToken(str_repeat('c', 64));
+        $this->em->persist($event);
+        $this->em->persist($registration);
+        $this->em->flush();
+
+        $scanner = $this->createAuthenticatedClient('scanner@eventflow.test');
+        $firstResponse = $scanner->request('POST', '/api/tickets/scan', [
+            'json' => ['token' => str_repeat('c', 64)],
+        ]);
+        $this->assertResponseIsSuccessful();
+        self::assertSame('valid', $firstResponse->toArray()['status']);
+        $firstScannedAt = $firstResponse->toArray()['scannedAt'];
+
+        $secondResponse = $scanner->request('POST', '/api/tickets/scan', [
+            'json' => ['token' => str_repeat('c', 64)],
+        ]);
+        $this->assertResponseIsSuccessful();
+        self::assertSame('already_used', $secondResponse->toArray()['status']);
+        self::assertSame($firstScannedAt, $secondResponse->toArray()['scannedAt']);
+
+        $this->createAuthenticatedClient('admin@eventflow.test')
+            ->request('POST', '/api/tickets/scan', ['json' => ['token' => str_repeat('f', 64)]]);
+        $this->assertResponseIsSuccessful();
+        $this->assertJsonContains(['status' => 'unknown', 'scannedAt' => null]);
+    }
+
+    public function testTicketScanIsForbiddenForRegularUsers(): void
+    {
+        $this->createUser('alice@eventflow.test');
+
+        $this->createAuthenticatedClient('alice@eventflow.test')
+            ->request('POST', '/api/tickets/scan', ['json' => ['token' => str_repeat('c', 64)]]);
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
     public function testTicketHandlerAttachesGeneratedPdfToEmail(): void
     {
         $user = $this->createUser('alice@eventflow.test');

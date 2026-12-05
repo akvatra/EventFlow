@@ -88,6 +88,19 @@ main {
   gap: 12px;
 }
 
+.control-link {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.control-link:hover {
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .account-avatar {
   display: grid;
   width: 34px;
@@ -675,6 +688,173 @@ input:focus-visible {
   color: #554782;
 }
 
+.scanner-page {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.scanner-heading {
+  margin-bottom: 28px;
+}
+
+.scanner-heading h1 {
+  font-size: clamp(36px, 5vw, 48px);
+}
+
+.scanner-panel {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+
+.scanner-view {
+  position: relative;
+  display: grid;
+  min-height: 300px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid #e8e4f1;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at center, rgb(236 231 255 / 54%), transparent 58%), #faf9fd;
+}
+
+.scanner-view video {
+  width: 100%;
+  max-height: 480px;
+  object-fit: cover;
+}
+
+.scanner-view video[hidden] {
+  display: none;
+}
+
+.camera-placeholder {
+  display: flex;
+  max-width: 300px;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.camera-placeholder strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.camera-placeholder span:last-child {
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.camera-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 6px;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 30px;
+}
+
+.scanner-frame {
+  position: absolute;
+  width: min(64%, 250px);
+  aspect-ratio: 1;
+  border: 3px solid rgb(255 255 255 / 92%);
+  border-radius: 20px;
+  box-shadow: 0 0 0 999px rgb(22 17 36 / 18%);
+}
+
+.scanner-actions {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0;
+}
+
+.scan-result {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 20px;
+  padding: 15px 17px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.scan-result strong {
+  font-size: 14px;
+}
+
+.scan-result span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.scan-valid {
+  border-color: #d7cefa;
+  background: #f3f0ff;
+  color: #5740a5;
+}
+
+.scan-used {
+  border-color: #f0dfb9;
+  background: #fff9eb;
+  color: #765617;
+}
+
+.scan-unknown {
+  border-color: #f1d2cd;
+  background: #fff5f3;
+  color: #a63e30;
+}
+
+.manual-scan {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.manual-scan label {
+  display: block;
+  margin-bottom: 8px;
+  color: #514b60;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.manual-scan-row {
+  display: flex;
+  gap: 9px;
+}
+
+.manual-scan input {
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  padding: 0 12px;
+  border: 1px solid #e3deee;
+  border-radius: 9px;
+  background: #fcfbfe;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.manual-scan input:focus {
+  border-color: #9a88d7;
+  outline: 3px solid rgb(113 87 217 / 9%);
+}
+
+.manual-scan .muted {
+  margin-top: 8px;
+}
+
 @media (max-width: 900px) {
   .event-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -706,6 +886,10 @@ input:focus-visible {
 
   .account {
     gap: 8px;
+  }
+
+  .control-link {
+    font-size: 11px;
   }
 
   .account-email {
@@ -761,6 +945,19 @@ input:focus-visible {
 
   .login-form {
     padding: 36px 26px;
+  }
+
+  .scanner-panel {
+    padding: 15px;
+  }
+
+  .scanner-view {
+    min-height: 250px;
+  }
+
+  .manual-scan-row {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 

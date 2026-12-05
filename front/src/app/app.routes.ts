@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { authGuard, scannerGuard } from './core/auth.guard';
 import { EventList } from './events/event-list';
 import { Login } from './login/login';
 
@@ -10,6 +10,12 @@ export const routes: Routes = [
     component: EventList,
     canActivate: [authGuard],
     title: 'Événements · EventFlow',
+  },
+  {
+    path: 'control',
+    loadComponent: () => import('./scanner/ticket-scanner').then((module) => module.TicketScanner),
+    canActivate: [authGuard, scannerGuard],
+    title: 'Contrôle des billets · EventFlow',
   },
   { path: '', pathMatch: 'full', redirectTo: 'events' },
   { path: '**', redirectTo: 'events' },

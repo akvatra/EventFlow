@@ -6,6 +6,7 @@ use App\Entity\Event;
 use App\Entity\Registration;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -57,5 +58,30 @@ class RegistrationRepository extends ServiceEntityRepository
             ->setParameter('cutoff', $cutoff)
             ->getQuery()
             ->execute();
+    }
+
+    public function markTicketScanned(string $ticketToken, \DateTimeImmutable $scannedAt): int
+    {
+        return $this->createQueryBuilder('registration')
+            ->update()
+            ->set('registration.scannedAt', ':scannedAt')
+            ->andWhere('registration.ticketToken = :ticketToken')
+            ->andWhere('registration.status IN (:validStatuses)')
+            ->andWhere('registration.scannedAt IS NULL')
+            ->setParameter('scannedAt', $scannedAt)
+            ->setParameter('ticketToken', $ticketToken)
+            ->setParameter('validStatuses', [Registration::STATUS_CONFIRMED, Registration::STATUS_PAID])
+            ->getQuery()
+            ->execute();
+    }
+
+    public function findFreshByTicketToken(string $ticketToken): ?Registration
+    {
+        return $this->createQueryBuilder('registration')
+            ->andWhere('registration.ticketToken = :ticketToken')
+            ->setParameter('ticketToken', $ticketToken)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getOneOrNullResult();
     }
 }

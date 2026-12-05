@@ -65,7 +65,8 @@ import { AuthService } from '../core/auth.service';
         <div class="demo-hint">
           <strong>Pour essayer EventFlow</strong>
           <p>
-            Comptes de démo : user&#64;eventflow.test / admin&#64;eventflow.test<br />
+            Comptes de démo : user&#64;eventflow.test, admin&#64;eventflow.test,
+            scanner&#64;eventflow.test<br />
             Mot de passe : <code>password</code>
           </p>
         </div>

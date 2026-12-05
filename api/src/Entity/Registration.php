@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\RegistrationRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: RegistrationRepository::class)]
@@ -41,6 +42,9 @@ class Registration
 
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $ticketToken = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $scannedAt = null;
 
     public function __construct(User $user, Event $event)
     {
@@ -108,6 +112,18 @@ class Registration
     public function setTicketToken(?string $ticketToken): static
     {
         $this->ticketToken = $ticketToken;
+
+        return $this;
+    }
+
+    public function getScannedAt(): ?\DateTimeImmutable
+    {
+        return $this->scannedAt;
+    }
+
+    public function setScannedAt(?\DateTimeImmutable $scannedAt): static
+    {
+        $this->scannedAt = $scannedAt;
 
         return $this;
     }

@@ -15,6 +15,7 @@ Votre travail consiste à **intégrer des briques hétérogènes** (paiement, fi
 | Boîte mail de dev | Mailpit | http://localhost:8025 |
 
 Comptes de démo : `user@eventflow.test` et `admin@eventflow.test`, mot de passe `password`.
+Compte bénévole de contrôle : `scanner@eventflow.test`, mot de passe `password`. Connectez-vous puis ouvrez **Contrôle** pour scanner un billet (caméra disponible sur `localhost` ou en HTTPS).
 
 ---
 

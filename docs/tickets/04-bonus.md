@@ -6,9 +6,9 @@ Chaque bonus doit respecter la même [définition de « terminé »](README.md) 
 
 **En tant que** bénévole à l'entrée, **je veux** scanner les QR codes avec mon téléphone **afin de** valider les billets.
 
-- [ ] Le front est installable comme application (PWA : `ng add @angular/pwa`).
-- [ ] Une page « Contrôle » est réservée à un rôle dédié (`ROLE_SCANNER` ou admin). Elle ouvre la caméra et lit les QR codes.
-- [ ] L'API répond « valide », « déjà utilisé » (avec l'heure du premier scan) ou « inconnu ». Un billet ne peut être validé qu'**une fois**, même avec deux scanners simultanés.
+- [x] Le front est installable comme application (PWA : `ng add @angular/pwa`).
+- [x] Une page « Contrôle » est réservée à un rôle dédié (`ROLE_SCANNER` ou admin). Elle ouvre la caméra et lit les QR codes.
+- [x] L'API répond « valide », « déjà utilisé » (avec l'heure du premier scan) ou « inconnu ». Un billet ne peut être validé qu'**une fois**, même avec deux scanners simultanés.
 - [ ] Bonus du bonus : en mode hors-ligne (wifi de salle capricieux), les scans sont mémorisés puis synchronisés au retour du réseau.
 
 > La caméra exige HTTPS, sauf sur `localhost`. Pour tester sur un téléphone, un tunnel (cloudflared, ngrok...) ou un certificat local est nécessaire.
