@@ -67,7 +67,7 @@ final class SeedCommand
             [
                 'Scène ouverte : musique & poésie',
                 'Café des Arts',
-                60,
+                25,
                 '+4 days 19:30',
                 'Musiciens, poètes et curieux se retrouvent pour une soirée de découvertes.',
                 500,
@@ -91,7 +91,7 @@ final class SeedCommand
             [
                 'Théâtre : les coulisses',
                 'Théâtre municipal',
-                80,
+                40,
                 '+11 days 20:00',
                 'Une pièce pleine de surprises interprétée par la troupe locale.',
                 900,
@@ -99,7 +99,7 @@ final class SeedCommand
             [
                 'Yoga & détente au parc',
                 'Parc des Bords de Loire',
-                25,
+                12,
                 '+16 days 09:30',
                 'Une séance accessible à tous pour commencer la journée en douceur.',
                 0,
@@ -115,7 +115,7 @@ final class SeedCommand
             [
                 'Concert jazz en acoustique',
                 'Salle des Fêtes',
-                120,
+                45,
                 '+23 days 20:30',
                 'Une soirée jazz intimiste avec des artistes de la région.',
                 1500,
@@ -123,7 +123,7 @@ final class SeedCommand
             [
                 'Vide-dressing solidaire',
                 'Halle du Marché',
-                100,
+                35,
                 '+25 days 10:00',
                 'Chinez des vêtements de seconde main et soutenez une association locale.',
                 0,
@@ -131,15 +131,22 @@ final class SeedCommand
             [
                 'Escape game : mystère au campus',
                 'Bâtiment B',
-                24,
+                10,
                 '+28 days 16:00',
                 'Formez une équipe, résolvez les énigmes et levez le voile sur le mystère.',
                 600,
             ],
         ];
         $createdEvents = 0;
+        $reducedCapacities = 0;
         foreach ($events as [$title, $location, $capacity, $when, $description, $price]) {
-            if ($this->em->getRepository(Event::class)->findOneBy(['title' => $title])) {
+            $existingEvent = $this->em->getRepository(Event::class)->findOneBy(['title' => $title]);
+            if ($existingEvent) {
+                if ($existingEvent->getCapacity() > $capacity) {
+                    $existingEvent->setCapacity($capacity);
+                    ++$reducedCapacities;
+                }
+
                 continue;
             }
 
@@ -154,6 +161,9 @@ final class SeedCommand
         }
         if ($createdEvents > 0) {
             $output->writeln($createdEvents.' événements créés');
+        }
+        if ($reducedCapacities > 0) {
+            $output->writeln($reducedCapacities.' jauges réduites');
         }
 
         $this->em->flush();
