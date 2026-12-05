@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Entity\Event;
+use App\Entity\Registration;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -168,6 +169,59 @@ final class SeedCommand
         }
 
         $this->em->flush();
+
+        $demoAttendees = [];
+        for ($number = 1; $number <= 8; ++$number) {
+            $email = sprintf('demo-attendee-%02d@eventflow.test', $number);
+            $attendee = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
+            if (!$attendee instanceof User) {
+                $attendee = new User($email);
+                $attendee->setPassword($this->hasher->hashPassword($attendee, bin2hex(random_bytes(32))));
+                $this->em->persist($attendee);
+            }
+            $demoAttendees[] = $attendee;
+        }
+
+        $reservationPlan = [
+            ['Soirée jeux de société', 5],
+            ["Concert de l'orchestre étudiant", 8],
+            ['Atelier réparation vélo', 2],
+            ['Yoga & détente au parc', 3],
+            ['Vide-dressing solidaire', 6],
+        ];
+        $createdReservations = 0;
+        foreach ($reservationPlan as [$eventTitle, $seats]) {
+            $event = $this->em->getRepository(Event::class)->findOneBy(['title' => $eventTitle]);
+            if (!$event instanceof Event) {
+                throw new \LogicException(sprintf('The demo event "%s" was not created.', $eventTitle));
+            }
+
+            for ($number = 0; $number < $seats; ++$number) {
+                $attendee = $demoAttendees[$number];
+                $registration = $this->em->getRepository(Registration::class)->findOneBy([
+                    'user' => $attendee,
+                    'event' => $event,
+                ]);
+                if ($registration instanceof Registration) {
+                    if (null === $registration->getTicketToken()) {
+                        $registration->setTicketToken(bin2hex(random_bytes(32)));
+                        ++$createdReservations;
+                    }
+
+                    continue;
+                }
+
+                $registration = (new Registration($attendee, $event))
+                    ->setStatus(Registration::STATUS_CONFIRMED)
+                    ->setTicketToken(bin2hex(random_bytes(32)));
+                $this->em->persist($registration);
+                ++$createdReservations;
+            }
+        }
+        if ($createdReservations > 0) {
+            $this->em->flush();
+            $output->writeln($createdReservations.' réservations de démonstration créées');
+        }
 
         return Command::SUCCESS;
     }
