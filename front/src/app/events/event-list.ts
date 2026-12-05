@@ -8,71 +8,112 @@ import { EventItem, EventService, RegistrationItem } from './event.service';
   selector: 'app-event-list',
   imports: [DatePipe],
   template: `
-    <h1>Événements à venir</h1>
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Vivez quelque chose de nouveau</p>
+        <h1>Les bons moments <span>commencent ici.</span></h1>
+        <p class="page-intro">
+          Découvrez les événements près de chez vous et réservez votre prochaine sortie.
+        </p>
+      </div>
+      @if (events(); as eventItems) {
+        <div class="event-count">
+          <strong>{{ eventItems.length }}</strong>
+          <span>{{ eventItems.length > 1 ? 'événements' : 'événement' }} à découvrir</span>
+        </div>
+      }
+    </section>
 
     @if (notice()) {
-      <p role="status">{{ notice() }}</p>
+      <p class="notice" role="status"><span aria-hidden="true">✓</span> {{ notice() }}</p>
     }
 
     @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+      <p class="error-message" role="alert">{{ error() }}</p>
     } @else if (events() === null) {
-      <p>Chargement…</p>
+      <p class="loading-state">Les événements arrivent…</p>
     } @else {
-      <ul class="cards">
+      <ul class="event-grid">
         @for (event of events(); track event.id) {
-          <li class="card">
-            <h2>{{ event.title }}</h2>
-            <p>{{ event.startsAt | date: 'EEEE d MMMM y, HH:mm' }} · {{ event.location }}</p>
-            <p class="muted">
-              {{ event.remainingPlaces }} place(s) restante(s) sur {{ event.capacity }}
-              @if (event.price > 0) {
-                · {{ (event.price / 100).toFixed(2) }} €
+          <li class="event-card">
+            <div class="event-card-top">
+              <span class="event-date">{{
+                event.startsAt | date: 'dd' : undefined : 'fr-FR'
+              }}</span>
+              <div class="event-date-detail">
+                <span>{{ event.startsAt | date: 'MMMM' : undefined : 'fr-FR' }}</span>
+                <span>{{ event.startsAt | date: 'EEEE, y' : undefined : 'fr-FR' }}</span>
+                <span>{{ event.startsAt | date: 'HH:mm' : undefined : 'fr-FR' }}</span>
+              </div>
+              <span class="event-price">
+                {{ event.price > 0 ? (event.price / 100).toFixed(2) + ' €' : 'Gratuit' }}
+              </span>
+            </div>
+            <div class="event-card-content">
+              <p class="event-location"><span aria-hidden="true">⌖</span> {{ event.location }}</p>
+              <h2>{{ event.title }}</h2>
+              @if (event.description) {
+                <p class="event-description">{{ event.description }}</p>
               }
-            </p>
-            @if (registrationFor(event.id); as registration) {
-              @if (registration.status === 'paid') {
-                <p>Payé · Inscrit</p>
-                <button
-                  type="button"
-                  [disabled]="busyEventId() === event.id"
-                  (click)="downloadTicket(registration)"
-                >
-                  Télécharger le billet
-                </button>
-              } @else if (registration.status === 'confirmed') {
-                <p>Inscrit</p>
-                <button
-                  type="button"
-                  [disabled]="busyEventId() === event.id"
-                  (click)="downloadTicket(registration)"
-                >
-                  Télécharger le billet
-                </button>
+              <p class="event-capacity">
+                <span class="capacity-dot"></span>
+                {{ event.remainingPlaces }} place(s) restante(s) sur {{ event.capacity }}
+              </p>
+              @if (registrationFor(event.id); as registration) {
+                @if (registration.status === 'paid') {
+                  <p class="registration-status status-success">Payé · Inscrit</p>
+                  <button
+                    class="button button-secondary button-full"
+                    type="button"
+                    [disabled]="busyEventId() === event.id"
+                    (click)="downloadTicket(registration)"
+                  >
+                    Télécharger le billet
+                  </button>
+                } @else if (registration.status === 'confirmed') {
+                  <p class="registration-status status-success">Inscrit</p>
+                  <button
+                    class="button button-secondary button-full"
+                    type="button"
+                    [disabled]="busyEventId() === event.id"
+                    (click)="downloadTicket(registration)"
+                  >
+                    Télécharger le billet
+                  </button>
+                } @else {
+                  <p class="registration-status status-pending">
+                    {{ registration.status === 'pending' ? 'Paiement en attente' : 'Inscrit' }}
+                  </p>
+                  <button
+                    class="button button-quiet button-full"
+                    type="button"
+                    [disabled]="busyEventId() === event.id"
+                    (click)="cancel(registration)"
+                  >
+                    Annuler
+                  </button>
+                }
+              } @else if (event.remainingPlaces === 0) {
+                <p class="registration-status status-pending">Complet</p>
               } @else {
-                <p>{{ registration.status === 'pending' ? 'Paiement en attente' : 'Inscrit' }}</p>
                 <button
+                  class="button button-primary button-full"
                   type="button"
                   [disabled]="busyEventId() === event.id"
-                  (click)="cancel(registration)"
+                  (click)="register(event)"
                 >
-                  Annuler
+                  {{ event.price > 0 ? 'Réserver une place' : "S'inscrire à l'événement" }}
+                  <span aria-hidden="true">→</span>
                 </button>
               }
-            } @else if (event.remainingPlaces === 0) {
-              <p>Complet</p>
-            } @else {
-              <button
-                type="button"
-                [disabled]="busyEventId() === event.id"
-                (click)="register(event)"
-              >
-                {{ event.price > 0 ? 'Réserver et payer' : "S'inscrire" }}
-              </button>
-            }
+            </div>
           </li>
         } @empty {
-          <li>Aucun événement pour le moment.</li>
+          <li class="empty-state">
+            <span class="empty-icon" aria-hidden="true">✦</span>
+            <h2>Un peu de patience…</h2>
+            <p>Il n’y a pas encore d’événements à afficher. Revenez bientôt !</p>
+          </li>
         }
       </ul>
     }

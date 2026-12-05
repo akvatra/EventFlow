@@ -7,31 +7,70 @@ import { AuthService } from '../core/auth.service';
   selector: 'app-login',
   imports: [ReactiveFormsModule],
   template: `
-    <h1>Connexion</h1>
-    <form [formGroup]="form" (ngSubmit)="submit()" class="card login">
-      <label for="email">Email</label>
-      <input id="email" type="email" formControlName="email" autocomplete="username" />
+    <section class="login-layout">
+      <div class="login-welcome">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> Votre prochaine expérience</p>
+        <h1>Les sorties qui vous ressemblent.</h1>
+        <p>
+          Retrouvez les événements à venir, gérez vos réservations et gardez vos billets à portée de
+          main.
+        </p>
+        <div class="login-decoration" aria-hidden="true">
+          <span class="decoration-orbit orbit-one"></span>
+          <span class="decoration-orbit orbit-two"></span>
+          <span class="decoration-star">✳</span>
+          <span class="decoration-caption">De belles histoires<br />commencent ici.</span>
+        </div>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="login-form">
+        <div class="login-form-heading">
+          <span class="login-icon" aria-hidden="true">↗</span>
+          <p class="eyebrow">Ravi de vous revoir</p>
+          <h2>Connexion</h2>
+          <p class="muted">Connectez-vous pour découvrir les prochains événements.</p>
+        </div>
 
-      <label for="password">Mot de passe</label>
-      <input
-        id="password"
-        type="password"
-        formControlName="password"
-        autocomplete="current-password"
-      />
+        <label for="email">Adresse e-mail</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          placeholder="vous@exemple.fr"
+        />
 
-      @if (error()) {
-        <p class="error" role="alert">{{ error() }}</p>
-      }
+        <label for="password">Mot de passe</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="current-password"
+          placeholder="Votre mot de passe"
+        />
 
-      <button type="submit" [disabled]="form.invalid || loading()">
-        {{ loading() ? 'Connexion…' : 'Se connecter' }}
-      </button>
-      <p class="muted">
-        Comptes de démo : user&#64;eventflow.test / admin&#64;eventflow.test, mot de passe «
-        password »
-      </p>
-    </form>
+        @if (error()) {
+          <p class="error-message" role="alert">{{ error() }}</p>
+        }
+
+        <button
+          class="button button-primary button-full login-submit"
+          type="submit"
+          [disabled]="form.invalid || loading()"
+        >
+          {{ loading() ? 'Connexion…' : 'Se connecter' }}
+          @if (!loading()) {
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+        <div class="demo-hint">
+          <strong>Pour essayer EventFlow</strong>
+          <p>
+            Comptes de démo : user&#64;eventflow.test / admin&#64;eventflow.test<br />
+            Mot de passe : <code>password</code>
+          </p>
+        </div>
+      </form>
+    </section>
   `,
 })
 export class Login {

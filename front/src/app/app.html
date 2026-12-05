@@ -1,14 +1,24 @@
 <header class="topbar">
-  <a routerLink="/events" class="brand">EventFlow</a>
-  @if (auth.isAuthenticated()) {
-    <span class="muted"
-      >{{ auth.email() }}
-      @if (auth.isAdmin()) {
-        (admin)
-      }
-    </span>
-    <button type="button" (click)="logout()">Déconnexion</button>
-  }
+  <div class="topbar-inner">
+    <a routerLink="/events" class="brand" aria-label="EventFlow, accueil">
+      <span class="brand-mark" aria-hidden="true">e</span>
+      <span>EventFlow</span>
+    </a>
+    @if (auth.isAuthenticated()) {
+      <div class="account">
+        <span class="account-avatar" aria-hidden="true">{{ auth.email()?.slice(0, 1) }}</span>
+        <span class="account-email">
+          {{ auth.email() }}
+          @if (auth.isAdmin()) {
+            <span class="admin-label">Admin</span>
+          }
+        </span>
+        <button class="button button-quiet button-small" type="button" (click)="logout()">
+          Déconnexion
+        </button>
+      </div>
+    }
+  </div>
 </header>
 
 <main>
