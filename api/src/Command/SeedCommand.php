@@ -39,20 +39,121 @@ final class SeedCommand
             $output->writeln("Utilisateur créé : $email / password");
         }
 
-        if (0 === $this->em->getRepository(Event::class)->count([])) {
-            $events = [
-                ['Soirée jeux de société', 'Salle polyvalente', 30, '+7 days 19:00'],
-                ["Concert de l'orchestre étudiant", 'Amphi A', 200, '+14 days 20:30'],
-                ['Atelier réparation vélo', 'Parking IUT', 3, '+21 days 14:00'],
-            ];
-            foreach ($events as [$title, $location, $capacity, $when]) {
-                $this->em->persist((new Event())
-                    ->setTitle($title)
-                    ->setLocation($location)
-                    ->setCapacity($capacity)
-                    ->setStartsAt(new \DateTimeImmutable($when)));
+        $events = [
+            [
+                'Soirée jeux de société',
+                'Salle polyvalente',
+                30,
+                '+7 days 19:00',
+                'Découvrez de nouveaux jeux et partagez une soirée conviviale, quel que soit votre niveau.',
+                0,
+            ],
+            [
+                "Concert de l'orchestre étudiant",
+                'Amphi A',
+                200,
+                '+14 days 20:30',
+                'Un concert porté par les talents de l’orchestre étudiant.',
+                0,
+            ],
+            [
+                'Atelier réparation vélo',
+                'Parking IUT',
+                3,
+                '+21 days 14:00',
+                'Apprenez les gestes essentiels pour entretenir et réparer votre vélo.',
+                0,
+            ],
+            [
+                'Scène ouverte : musique & poésie',
+                'Café des Arts',
+                60,
+                '+4 days 19:30',
+                'Musiciens, poètes et curieux se retrouvent pour une soirée de découvertes.',
+                500,
+            ],
+            [
+                'Atelier cuisine du monde',
+                'Maison des Associations',
+                16,
+                '+6 days 18:00',
+                'Préparez ensemble des recettes inspirées de cuisines du monde.',
+                1200,
+            ],
+            [
+                'Balade photo en ville',
+                'Place de la Mairie',
+                20,
+                '+9 days 10:00',
+                'Partez à la découverte de la ville avec un regard neuf et votre appareil photo.',
+                0,
+            ],
+            [
+                'Théâtre : les coulisses',
+                'Théâtre municipal',
+                80,
+                '+11 days 20:00',
+                'Une pièce pleine de surprises interprétée par la troupe locale.',
+                900,
+            ],
+            [
+                'Yoga & détente au parc',
+                'Parc des Bords de Loire',
+                25,
+                '+16 days 09:30',
+                'Une séance accessible à tous pour commencer la journée en douceur.',
+                0,
+            ],
+            [
+                'Initiation à la programmation créative',
+                'Médiathèque',
+                18,
+                '+18 days 14:00',
+                'Créez vos premiers projets numériques dans un atelier ludique et accessible.',
+                0,
+            ],
+            [
+                'Concert jazz en acoustique',
+                'Salle des Fêtes',
+                120,
+                '+23 days 20:30',
+                'Une soirée jazz intimiste avec des artistes de la région.',
+                1500,
+            ],
+            [
+                'Vide-dressing solidaire',
+                'Halle du Marché',
+                100,
+                '+25 days 10:00',
+                'Chinez des vêtements de seconde main et soutenez une association locale.',
+                0,
+            ],
+            [
+                'Escape game : mystère au campus',
+                'Bâtiment B',
+                24,
+                '+28 days 16:00',
+                'Formez une équipe, résolvez les énigmes et levez le voile sur le mystère.',
+                600,
+            ],
+        ];
+        $createdEvents = 0;
+        foreach ($events as [$title, $location, $capacity, $when, $description, $price]) {
+            if ($this->em->getRepository(Event::class)->findOneBy(['title' => $title])) {
+                continue;
             }
-            $output->writeln(\count($events).' événements créés');
+
+            $this->em->persist((new Event())
+                ->setTitle($title)
+                ->setDescription($description)
+                ->setLocation($location)
+                ->setCapacity($capacity)
+                ->setStartsAt(new \DateTimeImmutable($when))
+                ->setPrice($price));
+            ++$createdEvents;
+        }
+        if ($createdEvents > 0) {
+            $output->writeln($createdEvents.' événements créés');
         }
 
         $this->em->flush();
