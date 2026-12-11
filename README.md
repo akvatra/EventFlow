@@ -278,6 +278,41 @@ doit répondre `200` et apparaître dans les logs de l'API. Gardez l'utilisateur
 déployeur sans accès interactif et sauvegardez les volumes `database_prod_data`
 et `jwt_prod_keys` avant toute migration ou restauration.
 
+### SSO avec Keycloak (ticket 4C)
+
+Keycloak démarre dans un profil Docker séparé afin de ne pas ralentir la stack
+locale habituelle :
+
+```bash
+docker compose --profile keycloak up -d --wait
+```
+
+Le realm `eventflow` est importé automatiquement depuis
+`keycloak/eventflow-realm.json`. Les comptes disponibles sont :
+
+| Compte | Mot de passe | Rôles |
+|---|---|---|
+| `user@eventflow.test` | `password` | `ROLE_USER` |
+| `scanner@eventflow.test` | `password` | `ROLE_SCANNER` |
+| `admin@eventflow.test` | `password` | `ROLE_ADMIN`, `ROLE_SCANNER` |
+
+Ouvrez http://localhost:4200/login puis choisissez **Se connecter avec
+Keycloak**. Le navigateur est redirigé vers
+http://localhost:8180/realms/eventflow avec PKCE. Après retour sur `/callback`,
+le jeton `access_token` est envoyé à l'API Symfony, qui vérifie la signature
+RS256 sur les JWKS Keycloak et convertit les rôles realm en rôles Symfony.
+
+Pour simuler une panne :
+
+```bash
+docker compose stop keycloak
+```
+
+Une nouvelle connexion affiche un message explicite sur l'écran de connexion.
+Une redirection ou un callback Keycloak échoue côté navigateur avec le même
+message; les appels API utilisant un token déjà émis renvoient `503` si les clés
+JWKS ne sont plus disponibles.
+
 ### Tests E2E Playwright
 
 Le scénario [checkout-and-mail.spec.ts](front/e2e/checkout-and-mail.spec.ts) couvre :

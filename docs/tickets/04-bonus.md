@@ -20,10 +20,10 @@ Chaque bonus doit respecter la même [définition de « terminé »](README.md) 
 
 ## C. SSO avec Keycloak
 
-- [ ] Un service `keycloak` est ajouté à `compose.yaml` (dans un profil), avec un *realm* importé automatiquement au démarrage : aucun clic manuel après un clone propre.
-- [ ] Le front se connecte via OpenID Connect (redirection vers Keycloak). L'API valide les tokens Keycloak (`access_token` + `oidc` dans `security.yaml`).
-- [ ] Les rôles Keycloak sont convertis en rôles Symfony.
-- [ ] Si Keycloak tombe en panne, que voit l'utilisateur ?
+- [x] Un service `keycloak` est ajouté à `compose.yaml` (dans un profil), avec un *realm* importé automatiquement au démarrage : aucun clic manuel après un clone propre.
+- [x] Le front se connecte via OpenID Connect (redirection vers Keycloak). L'API valide les tokens Keycloak (`access_token` + authentificateur `oidc` dans `security.yaml`).
+- [x] Les rôles Keycloak sont convertis en rôles Symfony.
+- [x] Si Keycloak tombe en panne, que voit l'utilisateur ?
 
 ## D. Déploiement
 
