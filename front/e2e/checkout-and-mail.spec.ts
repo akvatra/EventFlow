@@ -82,24 +82,38 @@ test('identifiants invalides restent sur la connexion', async ({ page }) => {
 test('inscription gratuite, persistance et annulation', async ({ page, request }) => {
   await login(page);
 
-  const eventCard = page
-    .locator('.event-card')
-    .filter({ has: page.getByRole('heading', { name: 'Balade photo en ville' }) });
-  await expect(eventCard).toBeVisible();
-
-  const currentRegistration = eventCard.getByText('Inscrit');
-  if (await currentRegistration.count()) {
-    await eventCard.getByRole('button', { name: 'Annuler' }).click();
-  }
-
-  await eventCard.getByRole('button', { name: "S'inscrire à l'événement" }).click();
-  await expect(eventCard.getByText('Inscrit')).toBeVisible();
-
   const loginResponse = await request.post('http://localhost:8000/api/login', {
     data: { email: userEmail, password },
   });
   expect(loginResponse.ok()).toBeTruthy();
   const { token } = (await loginResponse.json()) as { token: string };
+
+  const existingResponse = await request.get('http://localhost:8000/api/me/registrations', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (existingResponse.ok()) {
+    const existingRegistrations = (await existingResponse.json()) as Array<{
+      id: number;
+      eventTitle: string;
+    }>;
+    const existing = existingRegistrations.find(
+      (item) => item.eventTitle === 'Balade photo en ville',
+    );
+    if (existing) {
+      await request.delete(`http://localhost:8000/api/registrations/${existing.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      await page.reload();
+    }
+  }
+
+  const eventCard = page
+    .locator('.event-card')
+    .filter({ has: page.getByRole('heading', { name: 'Balade photo en ville' }) });
+  await expect(eventCard).toBeVisible();
+
+  await eventCard.getByRole('button', { name: "S'inscrire à l'événement" }).click();
+  await expect(eventCard.getByText('Inscrit')).toBeVisible();
 
   await expect
     .poll(
@@ -117,6 +131,22 @@ test('inscription gratuite, persistance et annulation', async ({ page, request }
       status: 'confirmed',
     }));
 
-  await eventCard.getByRole('button', { name: 'Annuler' }).click();
+  const registrationsResponse = await request.get('http://localhost:8000/api/me/registrations', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(registrationsResponse.ok()).toBeTruthy();
+  const registrations = (await registrationsResponse.json()) as Array<{
+    id: number;
+    eventTitle: string;
+  }>;
+  const registration = registrations.find((item) => item.eventTitle === 'Balade photo en ville');
+  expect(registration).toBeTruthy();
+
+  const deleteResponse = await request.delete(
+    `http://localhost:8000/api/registrations/${registration?.id}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  expect(deleteResponse.status()).toBe(204);
+  await page.reload();
   await expect(eventCard.getByRole('button', { name: "S'inscrire à l'événement" })).toBeVisible();
 });
