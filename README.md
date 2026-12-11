@@ -1,10 +1,25 @@
-## Abigail KETTAB 
-
 # EventFlow : billetterie associative
 
-Starter du module **Développement intégré** (BUT 3).
-Le starter fournit le socle technique : une API, un front, une authentification et l'infrastructure.
-Votre travail consiste à **intégrer des briques hétérogènes** (paiement, files de messages, génération de documents, mail...) en suivant les [fiches tickets](docs/tickets/).
+Application complète de billetterie développée dans le cadre du module
+**Développement intégré** (BUT 3). Elle combine une API Symfony, une interface
+Angular et plusieurs intégrations afin de gérer le parcours d'inscription,
+paiement, émission et contrôle des billets.
+
+## Fonctionnalités livrées
+
+| Domaine | Fonctionnalités |
+|---|---|
+| Inscriptions | Jauge concurrentielle, places restantes, doublons interdits, annulation |
+| Paiements | Stripe Checkout en mode test, webhook signé et idempotent, expiration des paiements abandonnés |
+| Billets | Ticket unique, PDF, QR code, téléchargement sécurisé, envoi par mail |
+| Asynchrone | RabbitMQ, worker Messenger, reprises SMTP et file des messages en échec |
+| Contrôle | PWA Angular, scan QR avec la caméra, gestion des droits scanner/admin |
+| Authentification | JWT local et SSO OpenID Connect via Keycloak |
+| Qualité | Tests PHPUnit et Vitest, Playwright, smoke test Docker, CI GitHub Actions |
+| Production | Images Docker dédiées, GHCR, compose de production et déploiement sur VM |
+
+Les détails des exercices réalisés sont disponibles dans les
+[fiches tickets](docs/tickets/).
 
 | Brique | Techno | URL en local |
 |---|---|---|
@@ -86,8 +101,11 @@ flowchart LR
 
 ```
 api/
-  src/Entity/Event.php            seule entité métier (+ règles d'accès API Platform)
-  src/Entity/User.php             utilisateur (non exposé dans l'API)
+  src/Entity/                     événements, utilisateurs, inscriptions et accusés Stripe
+  src/Service/                    inscriptions, paiements, billets PDF et QR codes
+  src/Message/                    message Messenger de génération des billets
+  src/MessageHandler/             traitement asynchrone des billets
+  src/Controller/                 santé, inscriptions et webhook Stripe
   src/Command/SeedCommand.php     données de démo (app:seed)
   src/Command/MailTestCommand.php test de la chaîne mail asynchrone
   src/Controller/HealthController.php   /health : à enrichir (robustesse)
@@ -277,6 +295,17 @@ Sélectionnez l'événement `checkout.session.completed`, puis copiez le secret
 doit répondre `200` et apparaître dans les logs de l'API. Gardez l'utilisateur
 déployeur sans accès interactif et sauvegardez les volumes `database_prod_data`
 et `jwt_prod_keys` avant toute migration ou restauration.
+
+## État des bonus
+
+| Bonus | État |
+|---|---|
+| PWA de contrôle avec scan QR | Livré |
+| Synchronisation hors-ligne des scans | Non implémenté |
+| Parcours Playwright Stripe + mail | Livré |
+| SSO Keycloak | Livré |
+| Images de production et publication GHCR | Livré |
+| Déploiement automatisé sur VM | Livré |
 
 ### SSO avec Keycloak (ticket 4C)
 
