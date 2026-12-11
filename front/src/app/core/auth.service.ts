@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
+import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
 
 const TOKEN_KEY = 'eventflow.token';
 
@@ -8,7 +9,20 @@ interface JwtPayload {
   username: string;
   roles: string[];
   exp: number;
+  email?: string;
+  preferred_username?: string;
+  realm_access?: { roles?: string[] };
 }
+
+const oidcManager = new UserManager({
+  authority: 'http://localhost:8180/realms/eventflow',
+  client_id: 'eventflow-front',
+  redirect_uri: `${window.location.origin}/callback`,
+  post_logout_redirect_uri: `${window.location.origin}/login`,
+  response_type: 'code',
+  scope: 'openid profile email',
+  userStore: new WebStorageStateStore({ store: window.localStorage }),
+});
 
 /**
  * Gère le JWT : connexion via POST /api/login, stockage, décodage du contenu (email, rôles, expiration).
@@ -35,6 +49,18 @@ export class AuthService {
       .pipe(tap(({ token }) => this.store(token)));
   }
 
+  loginWithOidc(): void {
+    void oidcManager.signinRedirect();
+  }
+
+  async completeOidcLogin(): Promise<void> {
+    const user = await oidcManager.signinRedirectCallback();
+    if (!user.access_token) {
+      throw new Error('Le token Keycloak est absent.');
+    }
+    this.store(user.access_token);
+  }
+
   logout(): void {
     localStorage.removeItem(TOKEN_KEY);
     this.tokenSignal.set(null);
@@ -59,7 +85,18 @@ function decode(token: string | null): JwtPayload | null {
   try {
     const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const payload = JSON.parse(atob(base64)) as JwtPayload;
-    return payload.exp * 1000 > Date.now() ? payload : null;
+    const isOidc = 'realm_access' in payload || 'preferred_username' in payload;
+    const normalized: JwtPayload = isOidc
+      ? {
+          username: payload.preferred_username ?? payload.email ?? '',
+          roles: [
+            'ROLE_USER',
+            ...(payload.realm_access?.roles ?? []).filter((role) => role.startsWith('ROLE_')),
+          ],
+          exp: payload.exp,
+        }
+      : payload;
+    return normalized.exp * 1000 > Date.now() ? normalized : null;
   } catch {
     return null;
   }

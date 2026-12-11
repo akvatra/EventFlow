@@ -62,6 +62,14 @@ import { AuthService } from '../core/auth.service';
             <span aria-hidden="true">→</span>
           }
         </button>
+        <button class="button button-secondary button-full" type="button" (click)="loginWithOidc()">
+          Se connecter avec Keycloak
+        </button>
+        @if (oidcUnavailable()) {
+          <p class="error-message" role="alert">
+            Le service d’authentification Keycloak est indisponible. Réessayez plus tard.
+          </p>
+        }
         <div class="demo-hint">
           <strong>Pour essayer EventFlow</strong>
           <p>
@@ -81,6 +89,9 @@ export class Login {
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly oidcUnavailable = signal(
+    this.route.snapshot.queryParamMap.has('oidcUnavailable'),
+  );
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['user@eventflow.test', [Validators.required, Validators.email]],
     password: ['', Validators.required],
@@ -101,5 +112,10 @@ export class Login {
         this.error.set(err.status === 401 ? 'Identifiants invalides.' : 'API injoignable.');
       },
     });
+  }
+
+  protected loginWithOidc(): void {
+    this.oidcUnavailable.set(false);
+    this.auth.loginWithOidc();
   }
 }

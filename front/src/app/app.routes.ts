@@ -6,6 +6,11 @@ import { Login } from './login/login';
 export const routes: Routes = [
   { path: 'login', component: Login, title: 'Connexion · EventFlow' },
   {
+    path: 'callback',
+    loadComponent: () => import('./core/oidc-callback').then((module) => module.default),
+    title: 'Connexion · EventFlow',
+  },
+  {
     path: 'events',
     component: EventList,
     canActivate: [authGuard],

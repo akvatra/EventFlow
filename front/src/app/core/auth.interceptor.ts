@@ -26,6 +26,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         auth.logout();
         router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
       }
+      if (error instanceof HttpErrorResponse && error.status === 503 && !isLogin) {
+        auth.logout();
+        router.navigate(['/login'], { queryParams: { oidcUnavailable: '1' } });
+      }
       return throwError(() => error);
     }),
   );
