@@ -15,8 +15,8 @@ Chaque bonus doit respecter la même [définition de « terminé »](README.md) 
 
 ## B. Test de bout en bout (E2E)
 
-- [ ] Playwright (ou Cypress) déroule le parcours complet : connexion → inscription → paiement Stripe en mode test → mail reçu. Vérifiez-le via l'API de Mailpit : `GET http://localhost:8025/api/v1/messages`.
-- [ ] Le test E2E tourne dans la CI, après le job `smoke`.
+- [x] Playwright (ou Cypress) déroule le parcours complet : connexion → inscription → paiement Stripe en mode test → mail reçu. Vérifiez-le via l'API de Mailpit : `GET http://localhost:8025/api/v1/messages`.
+- [x] Le test E2E tourne dans la CI, après le job `smoke`.
 
 ## C. SSO avec Keycloak
 

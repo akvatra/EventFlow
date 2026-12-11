@@ -277,3 +277,29 @@ Sélectionnez l'événement `checkout.session.completed`, puis copiez le secret
 doit répondre `200` et apparaître dans les logs de l'API. Gardez l'utilisateur
 déployeur sans accès interactif et sauvegardez les volumes `database_prod_data`
 et `jwt_prod_keys` avant toute migration ou restauration.
+
+### Tests E2E Playwright
+
+Le scénario [checkout-and-mail.spec.ts](front/e2e/checkout-and-mail.spec.ts) couvre :
+
+- une connexion valide ;
+- un échec d'authentification ;
+- une inscription gratuite, sa persistance dans l'API puis son annulation ;
+- une inscription payante, Stripe Checkout en mode test et la réception du billet dans Mailpit.
+
+Avec la stack Docker démarrée :
+
+```bash
+docker compose up -d --wait
+docker compose --profile stripe up -d stripe
+
+cd front
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+Configurez `STRIPE_API_KEY=sk_test_...` dans `.env` à la racine et les clés
+Stripe dans `api/.env.local` pour rejouer localement le paiement. Le job `e2e`
+de la CI démarre la même stack, attend Mailpit et publie les rapports Playwright
+en cas d'échec.

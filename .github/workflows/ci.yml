@@ -120,11 +120,73 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  e2e:
+    name: E2E Stripe + mail
+    runs-on: ubuntu-latest
+    needs: [smoke]
+    env:
+      STRIPE_API_KEY: ${{ secrets.STRIPE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+
+      - name: Installer les dépendances et Chromium
+        working-directory: front
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Configurer Stripe de test
+        run: |
+          set -e
+          test -n "$STRIPE_API_KEY" || { echo "Le secret STRIPE_API_KEY est requis pour le test E2E." >&2; exit 1; }
+          cat > api/.env.local <<EOF
+          STRIPE_SECRET_KEY=$STRIPE_API_KEY
+          EOF
+
+      - name: Démarrer la stack avec Stripe CLI
+        run: |
+          docker compose --profile stripe up -d --build --wait --wait-timeout 600
+          for i in $(seq 1 30); do
+            WHSEC=$(docker compose logs stripe 2>&1 | grep -o 'whsec_[A-Za-z0-9]*' | tail -1)
+            test -n "$WHSEC" && break
+            sleep 2
+          done
+          test -n "$WHSEC"
+          printf '\nSTRIPE_WEBHOOK_SECRET=%s\n' "$WHSEC" >> api/.env.local
+          docker compose restart api
+
+      - name: Attendre les services
+        run: |
+          for i in $(seq 1 60); do curl -fsS http://localhost:4200 >/dev/null && curl -fsS http://localhost:8000/health >/dev/null && exit 0; sleep 2; done
+          docker compose logs --tail 100
+          exit 1
+
+      - name: Parcours Playwright
+        working-directory: front
+        env:
+          E2E_BASE_URL: http://localhost:4200
+        run: npm run test:e2e
+
+      - name: Rapport Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            front/playwright-report/
+            front/test-results/
+
   publish:
     name: Images de production (GHCR)
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
-    needs: [smoke]
+    needs: [smoke, e2e]
     permissions:
       contents: read
       packages: write
