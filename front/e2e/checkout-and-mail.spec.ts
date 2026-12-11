@@ -7,7 +7,7 @@ async function login(page: Page): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('Adresse e-mail').fill(userEmail);
   await page.getByLabel('Mot de passe').fill(password);
-  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL(/\/events/);
   await expect(page.getByRole('heading', { name: /Les bons moments/ })).toBeVisible();
 }
@@ -74,9 +74,24 @@ test('identifiants invalides restent sur la connexion', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Adresse e-mail').fill('inconnu@eventflow.test');
   await page.getByLabel('Mot de passe').fill('mauvais-mot-de-passe');
-  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByRole('button', { name: 'Se connecter', exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   await expect(page.getByRole('alert')).toContainText(/Identifiants invalides|API injoignable/);
+});
+
+test('connexion OpenID Connect Keycloak et rôle scanner', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Se connecter avec Keycloak' }).click();
+  await expect(page).toHaveURL(/localhost:8180\/realms\/eventflow\/protocol\/openid-connect\/auth/);
+
+  await page.locator('#username').fill('scanner');
+  await page.locator('#password').fill(password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/events$/, { timeout: 30_000 });
+  await expect(page.getByRole('link', { name: 'Contrôle' })).toBeVisible();
+  await page.getByRole('link', { name: 'Contrôle' }).click();
+  await expect(page.getByRole('heading', { name: 'Contrôle des billets' })).toBeVisible();
 });
 
 test('inscription gratuite, persistance et annulation', async ({ page, request }) => {

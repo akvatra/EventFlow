@@ -28,6 +28,7 @@ final class OidcAuthenticator extends AbstractAuthenticator
     public function supports(Request $request): ?bool
     {
         $authorization = $request->headers->get('Authorization', '');
+
         return str_starts_with($authorization, 'Bearer ');
     }
 
@@ -74,7 +75,7 @@ final class OidcAuthenticator extends AbstractAuthenticator
         $status = $exception instanceof OidcUnavailableException
             ? Response::HTTP_SERVICE_UNAVAILABLE
             : Response::HTTP_UNAUTHORIZED;
-        $message = $status === Response::HTTP_SERVICE_UNAVAILABLE
+        $message = Response::HTTP_SERVICE_UNAVAILABLE === $status
             ? 'Le service d’authentification Keycloak est indisponible.'
             : 'Token OpenID Connect invalide: '.$exception->getMessage();
 

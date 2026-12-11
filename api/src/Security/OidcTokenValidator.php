@@ -131,7 +131,7 @@ final class OidcTokenValidator
         if (isset($key['x5c'][0]) && \is_string($key['x5c'][0])) {
             $certificate = "-----BEGIN CERTIFICATE-----\n"
                 .chunk_split($key['x5c'][0], 64, "\n")
-                ."-----END CERTIFICATE-----";
+                .'-----END CERTIFICATE-----';
             $publicKey = openssl_pkey_get_public($certificate);
             if (false !== $publicKey) {
                 return $publicKey;
@@ -153,7 +153,7 @@ final class OidcTokenValidator
         $spki = $this->derSequence($algorithm.$subjectPublicKey);
         $pem = "-----BEGIN PUBLIC KEY-----\n"
             .chunk_split(base64_encode($spki), 64, "\n")
-            ."-----END PUBLIC KEY-----";
+            .'-----END PUBLIC KEY-----';
         $publicKey = openssl_pkey_get_public($pem);
         if (false === $publicKey) {
             throw new AuthenticationException('Invalid OIDC signing key.');
@@ -179,7 +179,7 @@ final class OidcTokenValidator
         }
         $bytes = '';
         for ($remaining = $length; $remaining > 0; $remaining >>= 8) {
-            $bytes = \chr($remaining & 0xff).$bytes;
+            $bytes = \chr($remaining & 0xFF).$bytes;
         }
 
         return \chr(0x80 | \strlen($bytes)).$bytes;
