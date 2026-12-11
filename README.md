@@ -242,3 +242,38 @@ un proxy HTTPS ou un load balancer TLS avant de l'exposer sur Internet. Stripe
 reste en mode test dans cette application ; configurez uniquement des clés
 `sk_test_...` et `whsec_...`. Le profil Stripe de développement n'est pas inclus
 dans la stack de production : configurez l'URL publique du webhook dans Stripe.
+
+### Déploiement réel sur une VM
+
+Le workflow [deploy.yml](.github/workflows/deploy.yml) peut déployer automatiquement
+la version publiée sur une VM Linux possédant Docker Engine, Docker Compose v2,
+Git et SSH. Dans GitHub, créez l'environnement `production` puis les secrets
+suivants :
+
+| Secret | Contenu |
+|---|---|
+| `DEPLOY_HOST` | Nom DNS ou adresse IP publique de la VM |
+| `DEPLOY_PORT` | Port SSH (22 par défaut) |
+| `DEPLOY_USER` | Utilisateur SSH propriétaire de la VM |
+| `DEPLOY_SSH_KEY` | Clé privée SSH dédiée au déploiement |
+| `DEPLOY_KNOWN_HOSTS` | Sortie de `ssh-keyscan` pour la VM |
+| `DEPLOY_PATH` | Répertoire du dépôt sur la VM, par exemple `/opt/eventflow` |
+| `PROD_ENV` | Contenu complet de `.env.prod` |
+
+Après avoir installé le dépôt et ouvert le port du front (`8080/tcp`), déclenchez
+**Deploy production** dans l'onglet Actions avec `workflow_dispatch`, ou poussez un
+tag `vX.Y.Z`. Le workflow récupère exactement le commit, téléverse le compose et
+les secrets, tire les images GHCR puis vérifie `/health`.
+
+Placez un reverse proxy HTTPS devant `FRONT_PORT` (Caddy, Nginx ou un load balancer).
+Dans Stripe, configurez l'endpoint public exact :
+
+```text
+https://events.example.com/api/webhooks/stripe
+```
+
+Sélectionnez l'événement `checkout.session.completed`, puis copiez le secret
+`whsec_...` dans `STRIPE_WEBHOOK_SECRET` de `PROD_ENV`. Un envoi de test Stripe
+doit répondre `200` et apparaître dans les logs de l'API. Gardez l'utilisateur
+déployeur sans accès interactif et sauvegardez les volumes `database_prod_data`
+et `jwt_prod_keys` avant toute migration ou restauration.
