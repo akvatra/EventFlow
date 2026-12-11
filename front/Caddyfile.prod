@@ -1,6 +1,11 @@
 :8080 {
     encode zstd gzip
 
+    @health path /health
+    handle @health {
+        reverse_proxy api:8000
+    }
+
     @api path /api/*
     handle @api {
         reverse_proxy api:8000

@@ -1,0 +1,57 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy on VM
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare SSH and production environment
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        run: |
+          set -e
+          mkdir -p "$HOME/.ssh"
+          printf '%s' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/deploy_key"
+          chmod 600 "$RUNNER_TEMP/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s' "$PROD_ENV" > "$RUNNER_TEMP/.env.prod"
+
+      - name: Prepare remote release
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          set -e
+          PORT=${DEPLOY_PORT:-22}
+          SSH="ssh -i $RUNNER_TEMP/deploy_key -p $PORT -o BatchMode=yes"
+          SCP="scp -i $RUNNER_TEMP/deploy_key -P $PORT -o BatchMode=yes"
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && \
+            git fetch origin '${{ github.sha }}' && \
+            git checkout --detach '${{ github.sha }}'"
+          $SCP compose.prod.yaml scripts/deploy-production.sh "$RUNNER_TEMP/.env.prod" \
+            "$DEPLOY_USER@$DEPLOY_HOST:$DEPLOY_PATH/"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            IMAGE_TAG="${{ github.ref_name }}"
+            IMAGE_TAG="${IMAGE_TAG#v}"
+          else
+            IMAGE_TAG=latest
+          fi
+          $SSH "$DEPLOY_USER@$DEPLOY_HOST" "cd '$DEPLOY_PATH' && \
+            chmod +x scripts/deploy-production.sh && \
+            IMAGE_TAG='$IMAGE_TAG' ./scripts/deploy-production.sh .env.prod"
