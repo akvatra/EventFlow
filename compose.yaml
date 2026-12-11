@@ -1,6 +1,7 @@
 # EventFlow - environnement de développement complet.
 #   docker compose up            -> tout démarre (premier lancement : 3-5 min)
 #   docker compose --profile stripe up   -> + Stripe CLI pour recevoir les webhooks (ticket 2)
+#   docker compose --profile keycloak up -> + serveur SSO Keycloak (ticket 4C)
 #
 # Ports modifiables via un fichier .env à la racine (voir .env.example) en cas de conflit.
 
@@ -55,6 +56,9 @@ services:
       MESSENGER_TRANSPORT_DSN: "amqp://guest:guest@rabbitmq:5672/%2f/messages"
       MAILER_DSN: "smtp://mailpit:1025"
       DEFAULT_URI: "http://localhost:${API_PORT:-8000}"
+      OIDC_ISSUER: "${OIDC_ISSUER:-http://localhost:8180/realms/eventflow}"
+      OIDC_JWKS_URI: "${OIDC_JWKS_URI:-http://keycloak:8080/realms/eventflow/protocol/openid-connect/certs}"
+      OIDC_AUDIENCE: "${OIDC_AUDIENCE:-eventflow-front}"
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
@@ -125,6 +129,28 @@ services:
       - "${FRONT_PORT:-4200}:4200"
     depends_on:
       - api
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    profiles: [keycloak]
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:-admin}"
+      KC_HOSTNAME: "${KEYCLOAK_HOSTNAME:-localhost}"
+      KC_HOSTNAME_PORT: "${KEYCLOAK_PORT:-8180}"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      - ./keycloak/eventflow-realm.json:/opt/keycloak/data/import/eventflow-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
 
   # Ticket 2 : relaie les webhooks Stripe (mode test) vers l'API.
   # Nécessite STRIPE_API_KEY=sk_test_... dans le .env racine.

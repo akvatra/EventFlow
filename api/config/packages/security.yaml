@@ -31,7 +31,8 @@ security:
         api:
             pattern: ^/api
             stateless: true
-            jwt: ~
+            custom_authenticators:
+                - App\Security\OidcAuthenticator
 
     # Les droits fins sont déclarés sur chaque opération API Platform (attribut "security").
     # Une route /api non déclarée publique ici et sans "security" reste accessible : soyez explicites.

@@ -21,5 +21,16 @@ services:
 
     App\Service\PaymentGateway: '@App\Service\StripeCheckoutService'
 
+    App\Security\OidcTokenValidator:
+        arguments:
+            $issuer: '%env(OIDC_ISSUER)%'
+            $jwksUri: '%env(OIDC_JWKS_URI)%'
+            $audience: '%env(OIDC_AUDIENCE)%'
+
+    App\Security\OidcAuthenticator:
+        arguments:
+            $issuer: '%env(OIDC_ISSUER)%'
+            $jwtPublicKeyPath: '%kernel.project_dir%/config/jwt/public.pem'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
