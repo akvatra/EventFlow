@@ -1,6 +1,9 @@
 /.env
 /.env.prod
 /secrets/
+/front/playwright-report/
+/front/test-results/
+/front/blob-report/
 .DS_Store
 Thumbs.db
 .idea/
