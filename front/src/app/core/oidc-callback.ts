@@ -15,7 +15,7 @@ export default class OidcCallback implements OnInit {
       await this.router.navigateByUrl('/events');
     } catch {
       await this.router.navigate(['/login'], {
-        queryParams: { oidcUnavailable: '1' },
+        queryParams: { oidcError: '1' },
       });
     }
   }

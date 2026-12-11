@@ -70,6 +70,11 @@ import { AuthService } from '../core/auth.service';
             Le service d’authentification Keycloak est indisponible. Réessayez plus tard.
           </p>
         }
+        @if (oidcError()) {
+          <p class="error-message" role="alert">
+            La connexion Keycloak a échoué. Vérifiez le client OIDC, puis réessayez.
+          </p>
+        }
         <div class="demo-hint">
           <strong>Pour essayer EventFlow</strong>
           <p>
@@ -92,6 +97,7 @@ export class Login {
   protected readonly oidcUnavailable = signal(
     this.route.snapshot.queryParamMap.has('oidcUnavailable'),
   );
+  protected readonly oidcError = signal(this.route.snapshot.queryParamMap.has('oidcError'));
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['user@eventflow.test', [Validators.required, Validators.email]],
     password: ['', Validators.required],
@@ -116,6 +122,7 @@ export class Login {
 
   protected loginWithOidc(): void {
     this.oidcUnavailable.set(false);
+    this.oidcError.set(false);
     this.auth.loginWithOidc();
   }
 }
